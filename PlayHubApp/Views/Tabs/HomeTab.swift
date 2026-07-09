@@ -102,7 +102,7 @@ struct HomeTab: View {
             .scaleEffect(didAppear ? 1 : 0.6)
             .opacity(didAppear ? 1 : 0)
 
-            Text("Arcade Hub")
+            Text("Play Hub")
                 .font(.system(size: 40, weight: .black, design: .rounded))
                 .foregroundColor(.white)
 
