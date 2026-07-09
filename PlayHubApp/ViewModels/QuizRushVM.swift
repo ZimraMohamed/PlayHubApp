@@ -49,6 +49,9 @@ class QuizRushVM: ObservableObject {
     }
     
     func evaluateUserAnswer(_ selectedOption: String) {
+        // Prevent array out-of-bounds crashes if user triple-taps
+        guard currentIndex < questions.count else { return }
+        
         let currentQuestion = questions[currentIndex]
         
         if selectedOption == currentQuestion.correctAnswer {
@@ -62,14 +65,17 @@ class QuizRushVM: ObservableObject {
             withAnimation { feedbackColor = .red.opacity(0.4) }
         }
         
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [weak self] in
+     
+        Task {
+            try? await Task.sleep(nanoseconds: 450_000_000) 
+            
             withAnimation {
-                self?.feedbackColor = .clear
-                if let self = self, self.currentIndex + 1 < self.questions.count {
+                self.feedbackColor = .clear
+                if self.currentIndex + 1 < self.questions.count {
                     self.currentIndex += 1
                 } else {
-                    self?.appState = .finished
-                    self?.finishQuiz()
+                    self.appState = .finished
+                    self.finishQuiz()
                 }
             }
         }
@@ -96,4 +102,3 @@ class QuizRushVM: ObservableObject {
         }
     }
 }
-

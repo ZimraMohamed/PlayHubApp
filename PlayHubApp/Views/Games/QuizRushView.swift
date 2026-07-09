@@ -64,7 +64,8 @@ struct QuizRushView: View {
 
                     Spacer()
 
-                    Text(cleanHTMLString(currentQuestion.question))
+                    // Safe cleaning utility in use here
+                    Text(HTMLCleaner.clean(currentQuestion.question))
                         .font(.title2)
                         .fontWeight(.semibold)
                         .foregroundColor(.white)
@@ -81,7 +82,8 @@ struct QuizRushView: View {
                             Button(action: {
                                 viewModel.evaluateUserAnswer(option)
                             }) {
-                                Text(cleanHTMLString(option))
+                                // Safe cleaning utility in use here
+                                Text(HTMLCleaner.clean(option))
                                     .font(.body).bold()
                                     .foregroundColor(.white)
                                     .frame(maxWidth: .infinity)
@@ -127,16 +129,57 @@ struct QuizRushView: View {
             await viewModel.loadQuizData()
         }
     }
+}
 
-    private func cleanHTMLString(_ text: String) -> String {
-        guard let data = text.data(using: .utf8) else { return text }
-        let options: [NSAttributedString.DocumentReadingOptionKey: Any] = [
-            .documentType: NSAttributedString.DocumentType.html,
-            .characterEncoding: String.Encoding.utf8.rawValue
+
+
+struct HTMLCleaner {
+    static func clean(_ text: String) -> String {
+        guard text.contains("&") else { return text }
+        
+        var decoded = text
+        
+        let entities = [
+            "&quot;": "\"",
+            "&#039;": "'",
+            "&apos;": "'",
+            "&amp;": "&",
+            "&lt;": "<",
+            "&gt;": ">",
+            "&ldquo;": "“",
+            "&rdquo;": "”",
+            "&lsquo;": "‘",
+            "&rsquo;": "’",
+            "&deg;": "°",
+            "&ndash;": "–",
+            "&mdash;": "—"
         ]
-        if let attributedString = try? NSAttributedString(data: data, options: options, documentAttributes: nil) {
-            return attributedString.string
+        
+        for (entity, replacement) in entities {
+            decoded = decoded.replacingOccurrences(of: entity, with: replacement)
         }
-        return text
+        
+        decoded = decodeNumericEntities(decoded)
+        return decoded
+    }
+    
+    private static func decodeNumericEntities(_ string: String) -> String {
+        var result = string
+        let pattern = "&#(\\d+);"
+        
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: []) else { return string }
+        
+        let matches = regex.matches(in: string, options: [], range: NSRange(string.startIndex..., in: string))
+        
+        for match in matches.reversed() {
+            guard let entityRange = Range(match.range(at: 0), in: result),
+                  let codeRange = Range(match.range(at: 1), in: result),
+                  let codePoint = UInt32(result[codeRange]),
+                  let scalar = UnicodeScalar(codePoint) else { continue }
+            
+            result.replaceSubrange(entityRange, with: String(scalar))
+        }
+        
+        return result
     }
 }
